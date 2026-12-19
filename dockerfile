@@ -5,19 +5,21 @@ COPY pom.xml .
 COPY src ./src
 RUN mvn clean package -DskipTests
 
-# Stage 2: Debian Bookworm runtime (has real chromium & firefox-esr binaries)
-FROM eclipse-temurin:17-jre-bookworm
+# Stage 2: Pure Debian Bookworm (real chromium, firefox-esr, and OpenJDK 17)
+FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
     DISPLAY=:99
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    openjdk-17-jre-headless \
     chromium \
     firefox-esr \
     xvfb \
     libnss3 \
     libxss1 \
     libasound2 \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
