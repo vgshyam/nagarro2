@@ -5,8 +5,8 @@ COPY pom.xml .
 COPY src ./src
 RUN mvn clean package -DskipTests
 
-# Stage 2: Debian-based runtime (real chromium & firefox-esr binaries, no Snap)
-FROM eclipse-temurin:17-jre
+# Stage 2: Debian Bookworm runtime (has real chromium & firefox-esr binaries)
+FROM eclipse-temurin:17-jre-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive \
     DISPLAY=:99
