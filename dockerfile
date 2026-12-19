@@ -5,15 +5,15 @@ COPY pom.xml .
 COPY src ./src
 RUN mvn clean package -DskipTests
 
-# Stage 2: Runtime with Chromium, Firefox, and Xvfb
-FROM eclipse-temurin:17-jre-jammy
+# Stage 2: Debian-based runtime (real chromium & firefox-esr binaries, no Snap)
+FROM eclipse-temurin:17-jre
 
 ENV DEBIAN_FRONTEND=noninteractive \
     DISPLAY=:99
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    chromium-browser \
-    firefox \
+    chromium \
+    firefox-esr \
     xvfb \
     libnss3 \
     libxss1 \

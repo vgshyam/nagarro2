@@ -57,6 +57,19 @@ public class BrowserController {
         }
 
         try {
+            boolean alreadyRunning = !findBrowserProcesses(b).isEmpty();
+
+            // If Chrome is already running, open the URL in a new tab in the SAME instance via CDP
+            if (b.equals("chrome") && alreadyRunning) {
+                if (openChromeTabInExistingInstance(url)) {
+                    return ResponseEntity.ok(Map.of(
+                            "status", "opened_in_existing_instance",
+                            "browser", b,
+                            "url", url
+                    ));
+                }
+            }
+
             List<String> command = new ArrayList<>();
             command.add(binary);
 
@@ -78,7 +91,7 @@ public class BrowserController {
                 Files.createDirectories(FIREFOX_PROFILE);
                 command.add("-profile");
                 command.add(FIREFOX_PROFILE.toString());
-                command.add("-new-tab");
+                command.add("-new-tab"); // Opens in the existing Firefox instance if running
                 command.add(url);
             }
 
@@ -88,7 +101,7 @@ public class BrowserController {
             pb.start();
 
             return ResponseEntity.ok(Map.of(
-                    "status", "started",
+                    "status", alreadyRunning ? "opened_in_existing_instance" : "started",
                     "browser", b,
                     "url", url
             ));
@@ -98,39 +111,22 @@ public class BrowserController {
         }
     }
 
-    @GetMapping("/stop")
-    public ResponseEntity<Map> stopBrowser(@RequestParam String browser) {
-        String b = normalizeBrowser(browser);
-        if (b == null) {
-            return badRequest("Invalid browser. Use 'chrome' or 'firefox'.");
-        }
-
-        List<ProcessHandle> procs = findBrowserProcesses(b);
-        if (procs.isEmpty()) {
-            return ResponseEntity.ok(Map.of("status", "not_running", "browser", b));
-        }
-
-        for (ProcessHandle ph : procs) {
-            ph.destroy();
-        }
+    private boolean openChromeTabInExistingInstance(String url) {
         try {
-            Thread.sleep(1500);
-        } catch (InterruptedException ignored) {
-            Thread.currentThread().interrupt();
+            String encodedUrl = java.net.URLEncoder.encode(url, StandardCharsets.UTF_8);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("http://127.0.0.1:" + CHROME_DEBUG_PORT + "/json/new?" + encodedUrl))
+                    .timeout(Duration.ofSeconds(2))
+                    .PUT(HttpRequest.BodyPublishers.noBody())
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            return response.statusCode() == 200;
+        } catch (Exception ignored) {
+            return false;
         }
-        for (ProcessHandle ph : procs) {
-            if (ph.isAlive()) {
-                ph.destroyForcibly();
-            }
-        }
-
-        return ResponseEntity.ok(Map.of(
-                "status", "stopped",
-                "browser", b,
-                "terminated_count", procs.size()
-        ));
     }
-
+    
+    
     @GetMapping("/cleanup")
     public ResponseEntity<Map> cleanupBrowser(@RequestParam String browser) {
         String b = normalizeBrowser(browser);
