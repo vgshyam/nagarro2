@@ -1,0 +1,18 @@
+/*************************************************************************
+* ADOBE CONFIDENTIAL
+* ___________________
+*
+*  Copyright 2015 Adobe Systems Incorporated
+*  All Rights Reserved.
+*
+* NOTICE:  All information contained herein is, and remains
+* the property of Adobe Systems Incorporated and its suppliers,
+* if any.  The intellectual and technical concepts contained
+* herein are proprietary to Adobe Systems Incorporated and its
+* suppliers and are protected by all applicable intellectual property laws,
+* including trade secret and or copyright laws.
+* Dissemination of this information or reproduction of this material
+* is strictly forbidden unless prior written permission is obtained
+* from Adobe Systems Incorporated.
+**************************************************************************/
+const e={};jest.mock("./local-storage.js",()=>({dcLocalStorage:{getItem:t=>e[t],setItem:(t,o)=>{e[t]=o},removeItem:t=>{delete e[t]}}})),jest.mock("../sw_modules/floodgate.js",()=>({floodgate:{hasFlag:jest.fn().mockResolvedValue(!0)}})),jest.mock("../sw_modules/util.js",()=>({util:{uuid:()=>"request-id"}})),jest.mock("./experimentUtils.js",()=>({getActiveExperimentAnalyticsString:()=>""})),jest.mock("./splunkAllowedEvents.js",()=>({isEventAllowed:()=>!0}));const{loggingApi:t}=require("./loggingApi.js"),{URL_MASK:o}=require("./log-url-mask.js"),s=()=>new Promise(e=>{setTimeout(e,0)});describe("loggingApi URL masking",()=>{beforeEach(()=>{Object.keys(e).forEach(t=>{delete e[t]}),e.disableLogWhitelisting=!0,e.anonUserUUID="anon-id",global.fetch=jest.fn().mockResolvedValue({})}),describe("RRV relay log whitelisting",()=>{const o=["RRV: failed to read relayed rendition","RRV: failed to forward rendition","RRV: pending iframe queue full; dropping message","RRV: pending render queue full; dropping message","RRV: failed to forward rendition error","RRV: rejected byte-relay message without a valid viewerInstanceId"];beforeEach(()=>{Object.keys(e).forEach(t=>{delete e[t]}),e.disableLogWhitelisting=!1,e.allowedLogIndex=126,e.splunkLoggingEnable=!0,global.fetch=jest.fn().mockResolvedValue({})}),it.each(o)("emits %s with its diagnostic when whitelisting is enabled",async e=>{t.error({message:e,error:"Failed to fetch"}),await s(),t.flushLogs(),expect(global.fetch).toHaveBeenCalledTimes(1);const[,o]=global.fetch.mock.calls[0];expect(JSON.parse(o.body)).toEqual([expect.objectContaining({message:e,error:"Failed to fetch",level:"error"})])}),it("keeps RRV diagnostics gated by the configured index",async()=>{e.allowedLogIndex=120,o.forEach(e=>t.error({message:e})),await s(),expect(e.deferredLogs||[]).toEqual([]),expect(global.fetch).not.toHaveBeenCalled()})}),it("masks URLs in every flattened field of the Splunk payload",async()=>{const e={message:"Error executing direct verb",error:'Cannot access contents of url "https://www.bing.com/search?q=secret".',url:"https://evil.com/report.pdf?X-Amz-Signature=abc",adobeUrl:"https://acrobat.adobe.com/link/review?uri=abc",details:{sourceTabUrl:"https://mail.example.com/inbox/123"}};t.error(e),await s(),t.flushLogs();const[,a]=global.fetch.mock.calls[0];expect(JSON.parse(a.body)).toEqual([{message:"Error executing direct verb",context:"logger",error:`Cannot access contents of url "https://www.bing.com/${o}".`,url:`https://evil.com/${o}`,adobeUrl:`https://acrobat.adobe.com/${o}`,sourceTabUrl:`https://mail.example.com/${o}`,level:"error",variants:"",anonUserUUID:"anon-id"}]),expect(e.url).toBe("https://evil.com/report.pdf?X-Amz-Signature=abc")})});

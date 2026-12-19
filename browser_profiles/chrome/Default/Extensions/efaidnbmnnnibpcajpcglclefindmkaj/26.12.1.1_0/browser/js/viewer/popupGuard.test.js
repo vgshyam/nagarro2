@@ -1,0 +1,18 @@
+/*************************************************************************
+* ADOBE CONFIDENTIAL
+* ___________________
+*
+*  Copyright 2015 Adobe Systems Incorporated
+*  All Rights Reserved.
+*
+* NOTICE:  All information contained herein is, and remains
+* the property of Adobe Systems Incorporated and its suppliers,
+* if any.  The intellectual and technical concepts contained
+* herein are proprietary to Adobe Systems Incorporated and its
+* suppliers and are protected by all applicable intellectual property laws,
+* including trade secret and or copyright laws.
+* Dissemination of this information or reproduction of this material
+* is strictly forbidden unless prior written permission is obtained
+* from Adobe Systems Incorporated.
+**************************************************************************/
+import{createSinglePopupOpener as e}from"./popupGuard.js";import{dcLocalStorage as t}from"../../../common/local-storage.js";function o(){const e=new Map;return{request(t,o){const a=(e.get(t)||Promise.resolve()).then(()=>o());return e.set(t,a.catch(()=>{})),a}}}jest.mock("../../../common/local-storage.js",()=>({dcLocalStorage:{getItem:jest.fn()}})),describe("single popup opener across viewer tabs",()=>{const a=navigator.locks;beforeEach(()=>{t.getItem.mockReturnValue(!0),Object.defineProperty(navigator,"locks",{configurable:!0,value:o()})}),afterAll(()=>{Object.defineProperty(navigator,"locks",{configurable:!0,value:a})}),it("opens immediately before the flag is cached and honors a later cache update",async()=>{t.getItem.mockReturnValueOnce(void 0);const o=jest.fn().mockResolvedValue(),a=jest.fn().mockResolvedValue(!0),s=jest.fn().mockResolvedValue(),n=e({lockName:"single-upsell-popup",syncState:o,focusOwn:a,closeOthers:jest.fn(),create:s}),l=n.open();expect(s).toHaveBeenCalledTimes(1),await l,expect(o).not.toHaveBeenCalled(),await n.open(),expect(a).toHaveBeenCalledTimes(1),expect(s).toHaveBeenCalledTimes(1)}),it("lets a second tab see the first tab's saved popup, so only one stays open",async()=>{let t=null;const o=new Set;let a=1;const s=s=>{let n=null;return e({lockName:"single-upsell-popup",syncState:async()=>{n=t},focusOwn:async()=>n?.tabId===s&&o.has(n.windowId),closeOthers:async()=>{n&&n.tabId!==s&&o.delete(n.windowId)},create:async()=>{await new Promise(e=>setTimeout(e,0));const e=a;a+=1,o.add(e),t={tabId:s,windowId:e}}})};await Promise.all([s(7).open(),s(9).open()]),expect(o.size).toBe(1),expect(t).toEqual({tabId:9,windowId:2}),expect(o.has(2)).toBe(!0)}),it("queues a different request from the same page while a popup is opening, and focuses on a repeat",async()=>{let t=null;const o=jest.fn(async e=>{await new Promise(e=>setTimeout(e,0)),t=e}),a=e({lockName:"single-signin-popup",syncState:jest.fn().mockResolvedValue(),focusOwn:jest.fn(async e=>"normal"===e&&null!==t),closeOthers:jest.fn().mockResolvedValue(),create:o});await Promise.all([a.open("normal"),a.open("one-tap"),a.open("normal")]),expect(o.mock.calls.map(([e])=>e)).toEqual(["normal","one-tap"])}),it("still opens the popup when reloading the popup record fails",async()=>{const t=jest.fn().mockResolvedValue(),o=e({lockName:"single-signin-popup",syncState:jest.fn().mockRejectedValue(new Error("storage unavailable")),focusOwn:jest.fn().mockResolvedValue(!1),closeOthers:jest.fn().mockResolvedValue(),create:t});await expect(o.open("https://ims/a",7)).resolves.toBeUndefined(),expect(t).toHaveBeenCalledWith("https://ims/a",7)})});

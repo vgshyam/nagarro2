@@ -1,0 +1,18 @@
+/*************************************************************************
+* ADOBE CONFIDENTIAL
+* ___________________
+*
+*  Copyright 2015 Adobe Systems Incorporated
+*  All Rights Reserved.
+*
+* NOTICE:  All information contained herein is, and remains
+* the property of Adobe Systems Incorporated and its suppliers,
+* if any.  The intellectual and technical concepts contained
+* herein are proprietary to Adobe Systems Incorporated and its
+* suppliers and are protected by all applicable intellectual property laws,
+* including trade secret and or copyright laws.
+* Dissemination of this information or reproduction of this material
+* is strictly forbidden unless prior written permission is obtained
+* from Adobe Systems Incorporated.
+**************************************************************************/
+const e={};jest.mock("./local-storage.js",()=>({dcLocalStorage:{getItem:t=>e[t],setItem:(t,s)=>{e[t]=JSON.parse(JSON.stringify(s))},removeItem:t=>{delete e[t]}}}));const{persistCachedImsUserState:t,getCachedImsUserState:s,getCachedSubscriptionPlan:r}=require("./cached-ims-user-state.js"),{CACHED_IMS_USER_STATE_KEY:i}=require("./constant.js"),o=36e5,n=(e={})=>({isSignedIn:!0,userId:"user-1",imsToken:"token",imsTokenExpiry:123,...e}),c=(e={})=>n({userType:"paid",isFreeExceptGenAI:!1,subscriptions:{subscriptions:[{display_name:"Acrobat Pro"}]},...e});describe("cached IMS user state subscription fields",()=>{let p;beforeEach(()=>{Object.keys(e).forEach(t=>delete e[t]),p=17e11,jest.spyOn(Date,"now").mockImplementation(()=>p)}),afterEach(()=>jest.restoreAllMocks()),it("stores the plan, the raw subscriptions and when they were fetched",()=>{t(c()),expect(e[i]).toEqual(expect.objectContaining({userId:"user-1",isFreeExceptGenAI:!1,subscriptions:{subscriptions:[{display_name:"Acrobat Pro"}]},subscriptionFetchedAt:p}))}),it.each([[!0,"free"],[!1,"paid"]])("reads isFreeExceptGenAI %s as the %s plan",(e,s)=>{t(c({isFreeExceptGenAI:e})),expect(r()).toBe(s)}),it("has no plan for a record that never had subscription fields",()=>{t(n()),expect(r()).toBeNull()}),it("keeps the plan from a response that has isFreeExceptGenAI but no userType",()=>{t(c({userType:void 0,isFreeExceptGenAI:!1})),expect(r()).toBe("paid"),expect(s().subscriptionFetchedAt).toBe(p)}),it("has no plan when the response carried no isFreeExceptGenAI (older CDN)",()=>{t(c({isFreeExceptGenAI:void 0})),expect(r()).toBeNull()}),it("keeps the plan for 24 hours and drops it afterwards",()=>{t(c()),p+=864e5,expect(r()).toBe("paid"),p+=1,expect(r()).toBeNull()}),it("carries the subscription fields over a plain refresh of the same user without extending them",()=>{t(c());const e=p;p+=72e5,t(n({imsToken:"new-token"})),expect(s()).toEqual(expect.objectContaining({imsToken:"new-token",isFreeExceptGenAI:!1,subscriptions:{subscriptions:[{display_name:"Acrobat Pro"}]},subscriptionFetchedAt:e})),expect(r()).toBe("paid")}),it("stays stale after plain refreshes once 24 hours have passed",()=>{t(c()),p+=9e7,t(n()),expect(r()).toBeNull()}),it("never carries the subscription fields to a different user",()=>{t(c()),t(n({userId:"user-2"}));const e=s();expect(e.userId).toBe("user-2"),["userType","isFreeExceptGenAI","subscriptions","subscriptionFetchedAt"].forEach(t=>expect(e).not.toHaveProperty(t)),expect(r()).toBeNull()}),it("replaces the plan when fresh subscription fields arrive",()=>{t(c({isFreeExceptGenAI:!0})),p+=o,t(c({isFreeExceptGenAI:!1})),expect(r()).toBe("paid"),expect(s().subscriptionFetchedAt).toBe(p)}),it("drops the whole record, plan included, on sign-out",()=>{t(c()),t({isSignedIn:!1}),expect(s()).toBeNull(),expect(r()).toBeNull()})});

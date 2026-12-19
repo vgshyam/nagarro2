@@ -1,0 +1,19 @@
+{
+   "action": {
+      "default_icon": "icon.png"
+   },
+   "background": {
+      "service_worker": "main.js"
+   },
+   "description": "This extension will be used by 'CompuOffice Online' to automate the government filing utilities.",
+   "externally_connectable": {
+      "matches": [ "\u003Call_urls>" ]
+   },
+   "incognito": "split",
+   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsvzu4qjnZ3At8lUbdvHIlcUnowFH8LEPaWb1uJycErEmgCsKeQ6RHtynv7kGVEKMsFQPcTV9nYlSnSLETHtSdEIA+gA5VQ55YN3DgdZ4rPQDvdAdD/09tSnp/ZAImCCP3SOMlKr3xOeAv4QgMtOBA7JVjiFMYDqwbz5vUvCkgb0ssnOuybPPQ9xV8gv8uBvql4t3kli0olxDNmzwCj+QWJpkAeA0Ryzvde2gcba8RBeho81vDPmhs7o6DDQjaECNrOgxvhjwp8VXJQYF3ABGa0mimJOo2sinKSdZTqDyYRWHc25qS/hHpO22VPOW+SvPs0DvLNOL/ykzUeC2fvOJkwIDAQAB",
+   "manifest_version": 3,
+   "name": "CompuOffice Online Extension",
+   "permissions": [ "nativeMessaging" ],
+   "update_url": "https://clients2.google.com/service/update2/crx",
+   "version": "1.13"
+}

@@ -1,0 +1,18 @@
+/*************************************************************************
+* ADOBE CONFIDENTIAL
+* ___________________
+*
+*  Copyright 2015 Adobe Systems Incorporated
+*  All Rights Reserved.
+*
+* NOTICE:  All information contained herein is, and remains
+* the property of Adobe Systems Incorporated and its suppliers,
+* if any.  The intellectual and technical concepts contained
+* herein are proprietary to Adobe Systems Incorporated and its
+* suppliers and are protected by all applicable intellectual property laws,
+* including trade secret and or copyright laws.
+* Dissemination of this information or reproduction of this material
+* is strictly forbidden unless prior written permission is obtained
+* from Adobe Systems Incorporated.
+**************************************************************************/
+import e from"fs";import t from"path";import o from"vm";import{parse as n}from"@babel/parser";import a from"@babel/traverse";describe("startQAWithWebpage Documents button",()=>{const s={id:7,url:"chrome-extension://abc/viewer.html"},i={touchpoint:"viewer_documents_button",hashRoute:"#/recent-files",navigateIfOpen:!0};let l,c,r;beforeEach(()=>{l={isSidePanelHomeEnabled:!0},c={URL:URL,SIDE_PANEL_HASH_ROUTES:{HOME:"#/home",RECENT_FILES:"#/recent-files"},isWebpageGenAIEnabled:jest.fn(()=>!1),dcLocalStorage:{getItem:jest.fn(e=>l[e]),setItem:jest.fn((e,t)=>{l[e]=t})},sidepanelState:{getIsOpen:jest.fn(()=>!0)},analytics:{event:jest.fn(),e:{OPEN_SIDE_PANEL_RECIEIVED:"OPEN_SIDE_PANEL_RECIEIVED"}},loggingApi:{info:jest.fn(),warn:jest.fn(),error:jest.fn()},logHomeOpenedProtocol:jest.fn(),chrome:{sidePanel:{open:jest.fn().mockResolvedValue()},runtime:{sendMessage:jest.fn().mockResolvedValue()}}},r=function(s){const i=e.readFileSync(t.join(__dirname,"ch-context-menu.js"),"utf8"),l=[];return a(n(i,{sourceType:"module"}),{FunctionDeclaration(e){"startQAWithWebpage"===e.node.id?.name&&l.push(i.slice(e.node.start,e.node.end))}}),expect(l).toHaveLength(1),o.runInNewContext(`${l[0]}\nstartQAWithWebpage`,s)}(c)});const p=e=>{expect(c.chrome.runtime.sendMessage).not.toHaveBeenCalled(),expect(c.dcLocalStorage.setItem).toHaveBeenCalledWith("touchpoint",e.touchpoint),expect(c.dcLocalStorage.setItem).toHaveBeenCalledWith("hashRoute",e.hashRoute),expect(c.chrome.sidePanel.open).toHaveBeenCalledWith({tabId:s.id})};it("navigates an already-open Home panel without storing routing keys or calling open()",async()=>{await r(i,s),expect(c.chrome.runtime.sendMessage).toHaveBeenCalledWith({main_op:"navigateSidePanel",tabId:s.id,touchpoint:i.touchpoint,hashRoute:i.hashRoute}),expect(c.dcLocalStorage.setItem).not.toHaveBeenCalled(),expect(c.chrome.sidePanel.open).not.toHaveBeenCalled(),expect(c.logHomeOpenedProtocol).not.toHaveBeenCalled()}),it("logs when navigating the open panel fails",async()=>{c.chrome.runtime.sendMessage.mockRejectedValue(new Error("no receiver")),await r(i,s),await Promise.resolve();const[e]=c.loggingApi.error.mock.calls[0];expect(e.message).toBe("Navigating open sidepanel failed")}),it("writes the routing keys and opens the panel when it is closed",async()=>{c.sidepanelState.getIsOpen.mockReturnValue(!1),await r(i,s),p(i),expect(c.logHomeOpenedProtocol).toHaveBeenCalledWith(s.url)}),it.each([["other callers",{touchpoint:"ExtensionAction",hashRoute:"#/home"}],["Documents requests without navigateIfOpen",{touchpoint:"viewer_documents_button",hashRoute:"#/recent-files"}]])("keeps the open path for %s while the panel is open",async(e,t)=>{await r(t,s),p(t)}),it("keeps the open path when Home is disabled",async()=>{l.isSidePanelHomeEnabled=!1,await r(i,s),p(i),expect(c.logHomeOpenedProtocol).not.toHaveBeenCalled()})});

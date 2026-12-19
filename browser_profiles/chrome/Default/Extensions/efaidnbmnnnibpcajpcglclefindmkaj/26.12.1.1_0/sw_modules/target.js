@@ -1,0 +1,18 @@
+/*************************************************************************
+* ADOBE CONFIDENTIAL
+* ___________________
+*
+*  Copyright 2015 Adobe Systems Incorporated
+*  All Rights Reserved.
+*
+* NOTICE:  All information contained herein is, and remains
+* the property of Adobe Systems Incorporated and its suppliers,
+* if any.  The intellectual and technical concepts contained
+* herein are proprietary to Adobe Systems Incorporated and its
+* suppliers and are protected by all applicable intellectual property laws,
+* including trade secret and or copyright laws.
+* Dissemination of this information or reproduction of this material
+* is strictly forbidden unless prior written permission is obtained
+* from Adobe Systems Incorporated.
+**************************************************************************/
+import{common as e}from"./common.js";import{dcLocalStorage as t}from"../common/local-storage.js";import{util as s}from"./util.js";import{OFFSCREEN_DOCUMENT_PATH as r}from"../common/constant.js";let o=null;export const getOfferData=(e,t)=>(e||[]).find(e=>Object.prototype.hasOwnProperty.call(e,t))?.[t];class a{inFlightOffers=new Map;async getTargetOfferFromOffscreen(t){const o=t.join(",");if(this.inFlightOffers.has(o))return this.inFlightOffers.get(o);const a=`${r}?env=${e.getEnv()}`;await s.setupOffscreenDocument(a);const n=new Promise(async e=>{try{const s=await chrome.runtime.sendMessage({main_op:"callTargetAPI",target:"offscreen",mboxes:t});if(s?.failed||!s?.targetOffersResponse)return void e({offers:[],failed:!0});const r=JSON.parse(s.targetOffersResponse);e(r.some(e=>void 0!==e?.mboxId&&void 0!==e.error)?{offers:[],failed:!0}:{offers:r,failed:!1})}catch(t){console.log("Error parsing target offers response",t),e({offers:[],failed:!0})}});return this.inFlightOffers.set(o,n),n.finally(()=>this.inFlightOffers.delete(o)),n}mergeResponses=(e,t)=>{const s=new Map;return e.forEach(e=>{const t=Object.keys(e).find(e=>"expiry"!==e);t&&s.set(t,e)}),t.forEach(e=>{const t=Object.keys(e).find(e=>"expiry"!==e);t&&s.set(t,e)}),Array.from(s.values())};checkOfferInStorage=async e=>{if(this.availableResponse=t.getItem("targetResponse"),this.availableResponse)try{this.availableResponse=JSON.parse(this.availableResponse)}catch(e){console.log("Error parsing target response",e),this.availableResponse=[]}else this.availableResponse=[];if(0===this.availableResponse.length)return{cached:[],toFetch:[...e]};const s=await Promise.all(e.map(async e=>{const t=this.availableResponse.find(t=>Object.prototype.hasOwnProperty.call(t,e));if(!t)return null;return Date.now()>t.expiry?null:t}));return{cached:s.filter(e=>null!==e),toFetch:e.filter((e,t)=>null===s[t])}};async getTargetOffer(e){return(await this.getTargetOfferResult(e)).offers}async getTargetOfferResult(e){const{cached:s,toFetch:r}=await this.checkOfferInStorage(e);if(0===r.length)return{offers:s,failed:!1};const{offers:o,failed:a}=await this.getTargetOfferFromOffscreen(r);let n=o;if(n&&!a){let e=t.getItem("targetResponse");try{e=e?JSON.parse(e):[]}catch(t){console.log("Error parsing target response",t),e=[]}n=n.map(e=>{const t=Object.keys(e)[0];return t&&Object.keys(e[t]).length>0?{...e,expiry:Date.now()+432e5}:null}).filter(Boolean);const s=e.filter(e=>!r.some(t=>Object.prototype.hasOwnProperty.call(e,t))),o=this.mergeResponses(s,n);t.setItem("targetResponse",JSON.stringify(o))}return{offers:this.mergeResponses(s,n||[]),failed:a}}}o||(o=new a);export const target=o;

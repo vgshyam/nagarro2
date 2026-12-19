@@ -1,0 +1,18 @@
+/*************************************************************************
+* ADOBE CONFIDENTIAL
+* ___________________
+*
+*  Copyright 2015 Adobe Systems Incorporated
+*  All Rights Reserved.
+*
+* NOTICE:  All information contained herein is, and remains
+* the property of Adobe Systems Incorporated and its suppliers,
+* if any.  The intellectual and technical concepts contained
+* herein are proprietary to Adobe Systems Incorporated and its
+* suppliers and are protected by all applicable intellectual property laws,
+* including trade secret and or copyright laws.
+* Dissemination of this information or reproduction of this material
+* is strictly forbidden unless prior written permission is obtained
+* from Adobe Systems Incorporated.
+**************************************************************************/
+const ADDON_ID="80763634447",V2_URL="https://clients6.google.com/drive/v2internal/apps",APPS_LIST_URL="https://drivefrontend-pa.clients6.google.com/v1/apps:list";describe("handleGDriveInstalledAppResponse",()=>{let t,e,a;const s=(t,a)=>e({detail:{url:t,responseData:JSON.stringify(a)}}),d=(t,e)=>s(V2_URL,{items:t,defaultAppIds:e}),n=(t,e)=>s(APPS_LIST_URL,[t,e]),l={isAddOnInstalled:!0,isAddOnDefault:!0},i={isAddOnInstalled:!0,isAddOnDefault:!1};beforeEach(()=>{jest.resetModules(),t={addOnStatus:{}},jest.doMock("./state.js",()=>({__esModule:!0,default:t})),a=jest.fn(),jest.doMock("../utils/util.js",()=>({sendErrorLog:jest.fn(),sendAnalyticsOncePerMonth:a,getParsedJSON:jest.fn(),extractFileIdFromDriveUrl:jest.fn()})),({handleGDriveInstalledAppResponse:e}=require("./api-parsing-util.js"))}),it("prefers v2internal/apps over apps:list once it provides a status",()=>{n([[ADDON_ID,"Acrobat",0]],[]),expect(t.addOnStatus).toEqual(i),d([{id:ADDON_ID}],[ADDON_ID]),expect(t.addOnStatus).toEqual(l),n([[ADDON_ID,"Acrobat",0]],[]),expect(t.addOnStatus).toEqual(l),d([{id:ADDON_ID}],["other"]),expect(t.addOnStatus).toEqual(i)}),it("keeps using apps:list when v2internal/apps is only incomplete",()=>{d([{id:ADDON_ID}],[]),n([[ADDON_ID,"Acrobat",1]],[]),expect(t.addOnStatus).toEqual(l)}),it("falls back to apps:list defaultAppIds when the app flag is missing",()=>{n([[ADDON_ID,"Acrobat"]],[ADDON_ID]),expect(t.addOnStatus).toEqual(l)}),it("reports not installed when the add-on is absent",()=>{n([["other","Other",1]],["other"]),expect(t.addOnStatus).toEqual({isAddOnInstalled:!1,isAddOnDefault:!1})}),it("recovers when a handover left addOnStatus undefined",()=>{t.addOnStatus=void 0,d([{id:ADDON_ID}],[ADDON_ID]),expect(t.addOnStatus).toEqual(l)}),it("keeps a transferred status until an API provides a valid value",()=>{t.addOnStatus={...i},d([],[ADDON_ID]),expect(t.addOnStatus).toEqual(i),n([[ADDON_ID,"Acrobat"]]),expect(t.addOnStatus).toEqual(i)}),it("sends the Installed event once the add-on is detected, even without a default status",()=>{d([{id:ADDON_ID}],[]),expect(t.addOnStatus.isAddOnInstalled).toBe(!0),expect(a).toHaveBeenCalledWith("DCBrowserExt:Gdrive:AddOn:Installed"),expect(a).not.toHaveBeenCalledWith("DCBrowserExt:Gdrive:AddOn:Default")}),it.each([["apps:list without an apps array",()=>s(APPS_LIST_URL,[null,[ADDON_ID]])],["apps:list without a flag or defaultAppIds",()=>n([[ADDON_ID,"Acrobat"]])],["v2internal/apps without items",()=>d([],[ADDON_ID])],["v2internal/apps without defaultAppIds",()=>d([{id:ADDON_ID}],[])]])("preserves the last known status for incomplete %s",(e,a)=>{n([[ADDON_ID,"Acrobat",1]],[]),a(),expect(t.addOnStatus).toEqual(l)})});

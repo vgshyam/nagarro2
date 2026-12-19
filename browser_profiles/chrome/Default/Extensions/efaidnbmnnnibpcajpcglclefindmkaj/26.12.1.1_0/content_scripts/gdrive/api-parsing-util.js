@@ -1,0 +1,18 @@
+/*************************************************************************
+* ADOBE CONFIDENTIAL
+* ___________________
+*
+*  Copyright 2015 Adobe Systems Incorporated
+*  All Rights Reserved.
+*
+* NOTICE:  All information contained herein is, and remains
+* the property of Adobe Systems Incorporated and its suppliers,
+* if any.  The intellectual and technical concepts contained
+* herein are proprietary to Adobe Systems Incorporated and its
+* suppliers and are protected by all applicable intellectual property laws,
+* including trade secret and or copyright laws.
+* Dissemination of this information or reproduction of this material
+* is strictly forbidden unless prior written permission is obtained
+* from Adobe Systems Incorporated.
+**************************************************************************/
+import{sendErrorLog,getParsedJSON,extractFileIdFromDriveUrl,sendAnalyticsOncePerMonth}from"../utils/util.js";import state from"./state.js";const PDF_MIME_TYPE="application/pdf",GSUITE_ADDON_ID="80763634447",processSearchApiResponse=e=>{try{const s=e?.detail?.searchResponse;if(!s)return;const r=s.split("\n"),t=r[r.length-1],n=getParsedJSON(t);if(!Array.isArray(n)||n.length<5||!Array.isArray(n[4]))return;const a=e=>Array.isArray(e)&&e.length>12,i=n[4].every(a)?n[4].map(getFileDetailsFromApiResponse):[];state.searchFileList=i.filter(e=>e.mimeType===PDF_MIME_TYPE)}catch(e){sendErrorLog("Error in GSuite",`processSearchApiResponse : Failure in parsing GDrive search API response with error: ${e}`)}},getFileDetailsFromApiResponse=e=>({id:extractFileIdFromDriveUrl(e[5]),mimeType:e[11],title:e[12]});let isAddOnDefaultFromV2InternalApi,isAddOnDefaultFromAppsListApi;const updateAppsListAddOnStatus=e=>{if(!Array.isArray(e?.[0]))return void sendErrorLog("Error in GSuite","handleGDriveInstalledAppResponse : apps:list parsing failed");const[s,r]=e,t=s.find(e=>"80763634447"===e?.[0]);state.addOnStatus.isAddOnInstalled=!!t,t?0===t[2]||1===t[2]?isAddOnDefaultFromAppsListApi=1===t[2]:Array.isArray(r)?isAddOnDefaultFromAppsListApi=r.includes("80763634447"):sendErrorLog("Error in GSuite","handleGDriveInstalledAppResponse : apps:list default status parsing failed"):isAddOnDefaultFromAppsListApi=!1},updateV2InternalAddOnStatus=e=>{Array.isArray(e?.items)&&0!==e.items.length?(state.addOnStatus.isAddOnInstalled=e.items.some(e=>"80763634447"===e?.id),state.addOnStatus.isAddOnInstalled?Array.isArray(e.defaultAppIds)&&0!==e.defaultAppIds.length?isAddOnDefaultFromV2InternalApi=e.defaultAppIds.includes("80763634447"):sendErrorLog("Error in GSuite","handleGDriveInstalledAppResponse : Failure in GDrive Add-on API Parsing: Default Status parsing failed"):isAddOnDefaultFromV2InternalApi=!1):sendErrorLog("Error in GSuite","handleGDriveInstalledAppResponse : Failure in GDrive Add-on API Parsing: Response parsing failed")},handleGDriveInstalledAppResponse=e=>{try{const s=JSON.parse(e?.detail?.responseData);if(!s)return void sendErrorLog("Error in GSuite","handleGDriveInstalledAppResponse : Failure in GDrive Add-on API Parsing: Response Missing");state.addOnStatus=state.addOnStatus||{},e?.detail?.url?.includes("/apps:list")?updateAppsListAddOnStatus(s):updateV2InternalAddOnStatus(s),state.addOnStatus.isAddOnDefault=isAddOnDefaultFromV2InternalApi??isAddOnDefaultFromAppsListApi??state.addOnStatus.isAddOnDefault,state.addOnStatus.isAddOnInstalled&&sendAnalyticsOncePerMonth("DCBrowserExt:Gdrive:AddOn:Installed"),state.addOnStatus.isAddOnDefault&&sendAnalyticsOncePerMonth("DCBrowserExt:Gdrive:AddOn:Default")}catch(e){sendErrorLog("Error in GSuite",`handleGDriveInstalledAppResponse : Failure in GDrive Add-on API Parsing: Response parsing failed with error : ${e}`)}};export{processSearchApiResponse,handleGDriveInstalledAppResponse};
