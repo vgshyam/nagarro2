@@ -1,2 +1,3 @@
-2026/12/19-10:36:12.978 25b0 Creating DB D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\IndexedDB\https_www.browserstack.com_0.indexeddb.leveldb since it was missing.
-2026/12/19-10:36:12.986 25b0 Reusing MANIFEST D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\IndexedDB\https_www.browserstack.com_0.indexeddb.leveldb/MANIFEST-000001
+2026/12/19-11:12:34.041 23f8 Reusing MANIFEST D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\IndexedDB\https_www.browserstack.com_0.indexeddb.leveldb/MANIFEST-000001
+2026/12/19-11:12:34.041 23f8 Recovering log #3
+2026/12/19-11:12:34.042 23f8 Reusing old log D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\IndexedDB\https_www.browserstack.com_0.indexeddb.leveldb/000003.log 

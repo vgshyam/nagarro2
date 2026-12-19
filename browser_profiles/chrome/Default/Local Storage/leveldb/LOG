@@ -1,2 +1,3 @@
-2026/12/19-10:36:06.634 2364 Creating DB D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\Local Storage\leveldb since it was missing.
-2026/12/19-10:36:06.657 2364 Reusing MANIFEST D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\Local Storage\leveldb/MANIFEST-000001
+2026/12/19-11:12:31.033 4a60 Reusing MANIFEST D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\Local Storage\leveldb/MANIFEST-000001
+2026/12/19-11:12:31.034 4a60 Recovering log #3
+2026/12/19-11:12:31.037 4a60 Reusing old log D:\workspace\workspace1\Nagarro2\browser_profiles\chrome\Default\Local Storage\leveldb/000003.log 

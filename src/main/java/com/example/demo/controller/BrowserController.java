@@ -67,8 +67,11 @@ public class BrowserController {
                 command.add("--no-first-run");
                 command.add("--no-default-browser-check");
                 if (isLinux()) {
+                    command.add("--headless=new");
                     command.add("--no-sandbox");
                     command.add("--disable-dev-shm-usage");
+                    command.add("--disable-gpu");
+                    command.add("--disable-software-rasterizer");
                 }
                 command.add(url);
             } else {
@@ -81,7 +84,7 @@ public class BrowserController {
 
             ProcessBuilder pb = new ProcessBuilder(command);
             pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-            pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
             pb.start();
 
             return ResponseEntity.ok(Map.of(
@@ -252,12 +255,11 @@ public class BrowserController {
                 : List.of("firefox");
 
         return ProcessHandle.allProcesses()
-                .filter(ph -> ph.info().command()
-                        .map(cmd -> {
-                            String lower = cmd.toLowerCase(Locale.ROOT);
-                            return targets.stream().anyMatch(lower::contains);
-                        })
-                        .orElse(false))
+                .filter(ph -> {
+                    String cmd = ph.info().command().orElse("").toLowerCase(Locale.ROOT);
+                    String cmdLine = ph.info().commandLine().orElse("").toLowerCase(Locale.ROOT);
+                    return targets.stream().anyMatch(t -> cmd.contains(t) || cmdLine.contains(t));
+                })
                 .collect(Collectors.toList());
     }
 

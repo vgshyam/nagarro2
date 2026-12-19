@@ -23,5 +23,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY --from=build /app/target/browser-controller-1.0.0.jar app.jar
 
-# Start virtual display, then run Spring Boot on Render's $PORT
-CMD sh -c "Xvfb :99 -screen 0 1280x720x24 & java -jar app.jar"
+# Start virtual display, then run Spring Boot with capped heap for Render's 512 MB tier
+CMD sh -c "Xvfb :99 -screen 0 1280x720x24 & java -Xmx256m -XX:+UseSerialGC -jar app.jar"
